@@ -90,12 +90,12 @@ jobs:
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.sha.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
       - run: npm i -g pnpm@10.23.0
@@ -120,7 +120,7 @@ jobs:
           echo "sha256=$(printf '%s' "$out" | tail -n1)" >> "$GITHUB_OUTPUT"
       - name: Attest build provenance
         id: attest
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.tgz
       - name: Stage the Sigstore bundle as a release asset
@@ -164,6 +164,9 @@ jobs:
           git fetch origin main
           git checkout main
           node scripts/catalog.mjs record entry.json
+          # Fail the release if the recorded entry breaks the catalog gate; a
+          # failure here leaves nothing committed.
+          node scripts/catalog.mjs check
           git add catalog.json
           git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "chore(catalog): ${SKILL_ID} ${SKILL_VERSION}"
           for i in 1 2 3; do

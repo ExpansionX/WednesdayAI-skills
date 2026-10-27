@@ -66,6 +66,9 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.paths_released != '[]'
     runs-on: ubuntu-latest
+    # ADR 0119 / the Phase 6 runbook require the attestation job to run under
+    # this protected environment.
+    environment: release-assets
     permissions:
       contents: write
       id-token: write

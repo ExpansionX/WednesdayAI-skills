@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      paths_released: ${{ steps.release.outputs.paths_released }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  release-assets:
+    needs: release-please
+    if: needs.release-please.outputs.paths_released != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    strategy:
+      max-parallel: 1
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm i -g pnpm@10.23.0
+      - run: pnpm install --frozen-lockfile
+      - name: Resolve skill metadata
+        id: pkg
+        run: |
+          id=$(basename "${{ matrix.path }}")
+          version=$(node -p "require('./${{ matrix.path }}/package.json').version")
+          {
+            echo "id=$id"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+      - name: Pack skill
+        id: pack
+        run: |
+          out=$(node scripts/pack-skill.mjs "${{ steps.pkg.outputs.id }}")
+          echo "sha256=$(printf '%s' "$out" | tail -n1)" >> "$GITHUB_OUTPUT"
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.tgz
+      - name: Stage the Sigstore bundle as a release asset
+        run: cp "${{ steps.attest.outputs.bundle-path }}" "dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.sigstore.json"
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # No --clobber: release assets are immutable. A failed re-run must bump
+        # the version rather than swap bytes under a URL whose sha256 is
+        # already pinned in the catalog.
+        run: gh release upload "${{ steps.pkg.outputs.id }}-v${{ steps.pkg.outputs.version }}" "dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.tgz" "dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.sigstore.json"
+      - name: Verify attestation via the API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.tgz" --repo ExpansionX/WednesdayAI-skills --cert-identity "https://github.com/ExpansionX/WednesdayAI-skills/.github/workflows/release.yml@refs/heads/main"
+      - name: Verify attestation against the uploaded bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.tgz" --bundle "dist/${{ steps.pkg.outputs.id }}-${{ steps.pkg.outputs.version }}.sigstore.json" --repo ExpansionX/WednesdayAI-skills --cert-identity "https://github.com/ExpansionX/WednesdayAI-skills/.github/workflows/release.yml@refs/heads/main"
+      - name: Build catalog entry
+        run: node scripts/catalog.mjs entry "${{ steps.pkg.outputs.id }}" "${{ steps.pack.outputs.sha256 }}" > entry.json
+      - name: Record catalog entry and push
+        run: |
+          git fetch origin main
+          git checkout main
+          node scripts/catalog.mjs record entry.json
+          git add catalog.json
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "chore(catalog): ${{ steps.pkg.outputs.id }} ${{ steps.pkg.outputs.version }}"
+          for i in 1 2 3; do
+            if git push origin main; then
+              echo "catalog push succeeded (attempt ${i})"
+              exit 0
+            fi
+            git pull --rebase origin main
+          done
+          echo "catalog push failed after 3 attempts" >&2
+          exit 1

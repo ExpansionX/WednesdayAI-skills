@@ -1,4 +1,356 @@
 {
   "version": 1,
-  "skills": []
+  "skills": [
+    {
+      "id": "1password",
+      "name": "1password",
+      "description": "Set up and use 1Password CLI (op). Use when installing the CLI, enabling desktop app integration, signing in (single or multi-account), or reading/injecting/running secrets via op.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/1password-v1.0.0/1password-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/1password-v1.0.0/1password-1.0.0.sigstore.json",
+      "sha256": "08cbf7c439783e2e94b3b08f7975dc9906fe30cf9f7ed93515356e3eb2d7a952"
+    },
+    {
+      "id": "apple-notes",
+      "name": "apple-notes",
+      "description": "Manage Apple Notes via the `memo` CLI on macOS (create, view, edit, delete, search, move, and export notes). Use when a user asks WednesdayAI to add a note, list notes, search notes, or manage note folders.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/apple-notes-v1.0.0/apple-notes-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/apple-notes-v1.0.0/apple-notes-1.0.0.sigstore.json",
+      "sha256": "45ec317f83d6135a35d1aba4173b220bc7f0b29a3ecd629bf6295f76638e8865"
+    },
+    {
+      "id": "apple-reminders",
+      "name": "apple-reminders",
+      "description": "Manage Apple Reminders via remindctl CLI (list, add, edit, complete, delete). Supports lists, date filters, and JSON/plain output.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/apple-reminders-v1.0.0/apple-reminders-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/apple-reminders-v1.0.0/apple-reminders-1.0.0.sigstore.json",
+      "sha256": "efb250b16b67ea1f1c584cc617cc27719fb1a2c7aa6d8199a6cb433346b8e675"
+    },
+    {
+      "id": "bear-notes",
+      "name": "bear-notes",
+      "description": "Create, search, and manage Bear notes via grizzly CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/bear-notes-v1.0.0/bear-notes-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/bear-notes-v1.0.0/bear-notes-1.0.0.sigstore.json",
+      "sha256": "e9dec57709647b63a801277e61676f49642bc23acb063ce8f07e3c62513a8cd6"
+    },
+    {
+      "id": "blogwatcher",
+      "name": "blogwatcher",
+      "description": "Monitor blogs and RSS/Atom feeds for updates using the blogwatcher CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/blogwatcher-v1.0.0/blogwatcher-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/blogwatcher-v1.0.0/blogwatcher-1.0.0.sigstore.json",
+      "sha256": "742e95ae3fe084103c829537acb2a2a69230dfc1a2065c1305e97816021b7861"
+    },
+    {
+      "id": "blucli",
+      "name": "blucli",
+      "description": "BluOS CLI (blu) for discovery, playback, grouping, and volume.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/blucli-v1.0.0/blucli-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/blucli-v1.0.0/blucli-1.0.0.sigstore.json",
+      "sha256": "639faf2fa27311142add1c308a91380ed95fceb3f0848a78f9e59a429aba25fd"
+    },
+    {
+      "id": "camsnap",
+      "name": "camsnap",
+      "description": "Capture frames or clips from RTSP/ONVIF cameras.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/camsnap-v1.0.0/camsnap-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/camsnap-v1.0.0/camsnap-1.0.0.sigstore.json",
+      "sha256": "ecefbab7c9e1a0af9fd30cf6ad04484f4e8cf7989c04434eb9e1bf43a2e36070"
+    },
+    {
+      "id": "clawhub",
+      "name": "clawhub",
+      "description": "Use the ClawHub CLI to search, install, update, and publish agent skills from clawhub.com. Use when you need to fetch new skills on the fly, sync installed skills to latest or a specific version, or publish new/updated skill folders with the npm-installed clawhub CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/clawhub-v1.0.0/clawhub-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/clawhub-v1.0.0/clawhub-1.0.0.sigstore.json",
+      "sha256": "e3d55db92ccfb7ffe3bf874ec27adf399588923e6d6c8c3fbd3f6d97872947f6"
+    },
+    {
+      "id": "eightctl",
+      "name": "eightctl",
+      "description": "Control Eight Sleep pods (status, temperature, alarms, schedules).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/eightctl-v1.0.0/eightctl-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/eightctl-v1.0.0/eightctl-1.0.0.sigstore.json",
+      "sha256": "6bb67f33fae1c08380ba659b519c38712a07422dc6f0130dbdf8ca09f2a155b0"
+    },
+    {
+      "id": "gemini",
+      "name": "gemini",
+      "description": "Gemini CLI for one-shot Q&A, summaries, and generation.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gemini-v1.0.0/gemini-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gemini-v1.0.0/gemini-1.0.0.sigstore.json",
+      "sha256": "6d6f8ed3b4ffbaa99b94dcfa41f9e07eb8b5849c0124d4bc31c8097e7fa23be0"
+    },
+    {
+      "id": "gh-issues",
+      "name": "gh-issues",
+      "description": "Fetch GitHub issues, spawn sub-agents to implement fixes and open PRs, then monitor and address PR review comments. Usage: /gh-issues [owner/repo] [--label bug] [--limit 5] [--milestone v1.0] [--assignee @me] [--fork user/repo] [--watch] [--interval 5] [--reviews-only] [--cron] [--dry-run] [--model glm-5] [--notify-channel -1002381931352]",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gh-issues-v1.0.0/gh-issues-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gh-issues-v1.0.0/gh-issues-1.0.0.sigstore.json",
+      "sha256": "be3d9cbd0fc1cbc0ac11b8007a481ec87956165469fa27442643d1271e17b8c1"
+    },
+    {
+      "id": "gifgrep",
+      "name": "gifgrep",
+      "description": "Search GIF providers with CLI/TUI, download results, and extract stills/sheets.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gifgrep-v1.0.0/gifgrep-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gifgrep-v1.0.0/gifgrep-1.0.0.sigstore.json",
+      "sha256": "d40a684e29ed4a6b9247a9d04af213c0168059450928a3eae427ff8bbe73a357"
+    },
+    {
+      "id": "gog",
+      "name": "gog",
+      "description": "Google Workspace CLI for Gmail, Calendar, Drive, Contacts, Sheets, and Docs.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gog-v1.0.0/gog-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/gog-v1.0.0/gog-1.0.0.sigstore.json",
+      "sha256": "5df970ed5f9433cc0f2a56c96702546c9b65afe192e816101784fdb0d51a4ee5"
+    },
+    {
+      "id": "goplaces",
+      "name": "goplaces",
+      "description": "Query Google Places API (New) via the goplaces CLI for text search, place details, resolve, and reviews. Use for human-friendly place lookup or JSON output for scripts.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/goplaces-v1.0.0/goplaces-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/goplaces-v1.0.0/goplaces-1.0.0.sigstore.json",
+      "sha256": "b93509fb899185f6eadcddf99dd7f83711a3bbc8cc19371765e30302bcd74050"
+    },
+    {
+      "id": "himalaya",
+      "name": "himalaya",
+      "description": "CLI to manage emails via IMAP/SMTP. Use `himalaya` to list, read, write, reply, forward, search, and organize emails from the terminal. Supports multiple accounts and message composition with MML (MIME Meta Language).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/himalaya-v1.0.0/himalaya-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/himalaya-v1.0.0/himalaya-1.0.0.sigstore.json",
+      "sha256": "9b22216f619c385c87cfb204e16db2d43c9749892f33717bd170abe80e7cbf27"
+    },
+    {
+      "id": "imsg",
+      "name": "imsg",
+      "description": "iMessage/SMS CLI for listing chats, history, and sending messages via Messages.app.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/imsg-v1.0.0/imsg-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/imsg-v1.0.0/imsg-1.0.0.sigstore.json",
+      "sha256": "89ccb10290417d746e0bc9785e5d592e37e2fe0c881a086df0f3c77328bd8be6"
+    },
+    {
+      "id": "mcporter",
+      "name": "mcporter",
+      "description": "Use the mcporter CLI to list, configure, auth, and call MCP servers/tools directly (HTTP or stdio), including ad-hoc servers, config edits, and CLI/type generation.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/mcporter-v1.0.0/mcporter-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/mcporter-v1.0.0/mcporter-1.0.0.sigstore.json",
+      "sha256": "e7a29b7a862e0a1093d8f2dd1f152f2c23afecb4265d7732f25890fd05e75992"
+    },
+    {
+      "id": "model-usage",
+      "name": "model-usage",
+      "description": "Use CodexBar CLI local cost usage to summarize per-model usage for Codex or Claude, including the current (most recent) model or a full model breakdown. Trigger when asked for model-level usage/cost data from codexbar, or when you need a scriptable per-model summary from codexbar cost JSON.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/model-usage-v1.0.0/model-usage-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/model-usage-v1.0.0/model-usage-1.0.0.sigstore.json",
+      "sha256": "b84098f01fc04675434471215d3edc543745f1a5df1965fcf110c31472cd3460"
+    },
+    {
+      "id": "nano-banana-pro",
+      "name": "nano-banana-pro",
+      "description": "Generate or edit images via Gemini 3 Pro Image (Nano Banana Pro).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/nano-banana-pro-v1.0.0/nano-banana-pro-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/nano-banana-pro-v1.0.0/nano-banana-pro-1.0.0.sigstore.json",
+      "sha256": "0ca46cf2bc152c227a4be9e926c92ccd93352a5439333eb44be8fce61aef0bb9"
+    },
+    {
+      "id": "nano-pdf",
+      "name": "nano-pdf",
+      "description": "Edit PDFs with natural-language instructions using the nano-pdf CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/nano-pdf-v1.0.0/nano-pdf-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/nano-pdf-v1.0.0/nano-pdf-1.0.0.sigstore.json",
+      "sha256": "3351e027c6b6d4d84aa46ca6d9cbabd2d90d75299f534a4d84b2df4246b908aa"
+    },
+    {
+      "id": "notion",
+      "name": "notion",
+      "description": "Notion API for creating and managing pages, databases, and blocks.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/notion-v1.0.0/notion-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/notion-v1.0.0/notion-1.0.0.sigstore.json",
+      "sha256": "19ca16fa74de3c514da1c7743c96ea5b91f29f879efaac06fcd450cfef050f15"
+    },
+    {
+      "id": "obsidian",
+      "name": "obsidian",
+      "description": "Work with Obsidian vaults (plain Markdown notes) and automate via obsidian-cli.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/obsidian-v1.0.0/obsidian-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/obsidian-v1.0.0/obsidian-1.0.0.sigstore.json",
+      "sha256": "f664c6a489791d9c5fcc68903db27361621d02784bee6bd8626b8fc55afefbc3"
+    },
+    {
+      "id": "openai-image-gen",
+      "name": "openai-image-gen",
+      "description": "Batch-generate images via OpenAI Images API. Random prompt sampler + `index.html` gallery.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openai-image-gen-v1.0.0/openai-image-gen-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openai-image-gen-v1.0.0/openai-image-gen-1.0.0.sigstore.json",
+      "sha256": "e016b25386a9dd03d6f5a52418b7918e07d5ceb6856750f9dbf45513e8a83620"
+    },
+    {
+      "id": "openai-whisper",
+      "name": "openai-whisper",
+      "description": "Local speech-to-text with the Whisper CLI (no API key).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openai-whisper-v1.0.0/openai-whisper-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openai-whisper-v1.0.0/openai-whisper-1.0.0.sigstore.json",
+      "sha256": "3ad753df506ea60becc9e4d2d8291e7cac047250894fa49cc88a575444645217"
+    },
+    {
+      "id": "openai-whisper-api",
+      "name": "openai-whisper-api",
+      "description": "Transcribe audio via OpenAI Audio Transcriptions API (Whisper).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openai-whisper-api-v1.0.0/openai-whisper-api-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openai-whisper-api-v1.0.0/openai-whisper-api-1.0.0.sigstore.json",
+      "sha256": "ea10efc690e3397a5aebbf1fdc336c7ca4b118f3a00bd6cb89deab1262808df9"
+    },
+    {
+      "id": "openhue",
+      "name": "openhue",
+      "description": "Control Philips Hue lights and scenes via the OpenHue CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openhue-v1.0.0/openhue-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/openhue-v1.0.0/openhue-1.0.0.sigstore.json",
+      "sha256": "bb59df60e682c96dff7e5df41617840957fb411a6a450fa251ad8d533c55a148"
+    },
+    {
+      "id": "oracle",
+      "name": "oracle",
+      "description": "Best practices for using the oracle CLI (prompt + file bundling, engines, sessions, and file attachment patterns).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/oracle-v1.0.0/oracle-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/oracle-v1.0.0/oracle-1.0.0.sigstore.json",
+      "sha256": "7a9733e9bf0947045dbdd0a83fdc8800e14a85b37d625c47bd3badd55d68d441"
+    },
+    {
+      "id": "ordercli",
+      "name": "ordercli",
+      "description": "Foodora-only CLI for checking past orders and active order status (Deliveroo WIP).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/ordercli-v1.0.0/ordercli-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/ordercli-v1.0.0/ordercli-1.0.0.sigstore.json",
+      "sha256": "96f3345c6ea0d955e7a332cee2c3ca2b9b3c664500602f23b60cf4c534d7427b"
+    },
+    {
+      "id": "peekaboo",
+      "name": "peekaboo",
+      "description": "Capture and automate macOS UI with the Peekaboo CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/peekaboo-v1.0.0/peekaboo-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/peekaboo-v1.0.0/peekaboo-1.0.0.sigstore.json",
+      "sha256": "a12a87731b943aec66a8bd2e78986d676d1aab983b93270f20c15bcc09b7eb2f"
+    },
+    {
+      "id": "sag",
+      "name": "sag",
+      "description": "ElevenLabs text-to-speech with mac-style say UX.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/sag-v1.0.0/sag-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/sag-v1.0.0/sag-1.0.0.sigstore.json",
+      "sha256": "ca14bfa2d1ea467d489f615394b20a675a127de6bd736c58afb23a0d9d50b47b"
+    },
+    {
+      "id": "sherpa-onnx-tts",
+      "name": "sherpa-onnx-tts",
+      "description": "Local text-to-speech via sherpa-onnx (offline, no cloud)",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/sherpa-onnx-tts-v1.0.0/sherpa-onnx-tts-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/sherpa-onnx-tts-v1.0.0/sherpa-onnx-tts-1.0.0.sigstore.json",
+      "sha256": "8638380c932e8525330dd59d67bde12ef50efa6a6069582c1a005775ca0cc1ff"
+    },
+    {
+      "id": "songsee",
+      "name": "songsee",
+      "description": "Generate spectrograms and feature-panel visualizations from audio with the songsee CLI.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/songsee-v1.0.0/songsee-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/songsee-v1.0.0/songsee-1.0.0.sigstore.json",
+      "sha256": "0b8150d4e9c7ef0b28a31ee6155ebc3bd42894a4d0553add46e020b1b1755423"
+    },
+    {
+      "id": "sonoscli",
+      "name": "sonoscli",
+      "description": "Control Sonos speakers (discover/status/play/volume/group).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/sonoscli-v1.0.0/sonoscli-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/sonoscli-v1.0.0/sonoscli-1.0.0.sigstore.json",
+      "sha256": "c97e766e73546d68f55bee12a3152cb3563a5e9a96c0bf0b61fadc5b11d0298d"
+    },
+    {
+      "id": "spotify-player",
+      "name": "spotify-player",
+      "description": "Terminal Spotify playback/search via spogo (preferred) or spotify_player.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/spotify-player-v1.0.0/spotify-player-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/spotify-player-v1.0.0/spotify-player-1.0.0.sigstore.json",
+      "sha256": "1e0621a5318cbfb82da31ba5ffd95577879846ef5cd8ce9c97e33d7142534469"
+    },
+    {
+      "id": "things-mac",
+      "name": "things-mac",
+      "description": "Manage Things 3 via the `things` CLI on macOS (add/update projects+todos via URL scheme; read/search/list from the local Things database). Use when a user asks WednesdayAI to add a task to Things, list inbox/today/upcoming, search tasks, or inspect projects/areas/tags.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/things-mac-v1.0.0/things-mac-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/things-mac-v1.0.0/things-mac-1.0.0.sigstore.json",
+      "sha256": "a743c020385b7e81fb6b2f42ddd44718a403ec9d915718a92e64e742bbca91e1"
+    },
+    {
+      "id": "trello",
+      "name": "trello",
+      "description": "Manage Trello boards, lists, and cards via the Trello REST API.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/trello-v1.0.0/trello-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/trello-v1.0.0/trello-1.0.0.sigstore.json",
+      "sha256": "83aa49eac1db37f41ddc89a5e14b274e2032da4d6918c4e8c6a4f7527faeb20d"
+    },
+    {
+      "id": "video-frames",
+      "name": "video-frames",
+      "description": "Extract frames or short clips from videos using ffmpeg.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/video-frames-v1.0.0/video-frames-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/video-frames-v1.0.0/video-frames-1.0.0.sigstore.json",
+      "sha256": "6929105f27b3d67cfb102573e3d393d57861e317ec9eca610b21b691b8c7f7c6"
+    },
+    {
+      "id": "wacli",
+      "name": "wacli",
+      "description": "Send WhatsApp messages to other people or search/sync WhatsApp history via the wacli CLI (not for normal user chats).",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/wacli-v1.0.0/wacli-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/wacli-v1.0.0/wacli-1.0.0.sigstore.json",
+      "sha256": "136b54d51ed9fb66bd1168453da4ac15fa722c24a5486dac2d0c7db28e9bdb40"
+    },
+    {
+      "id": "xurl",
+      "name": "xurl",
+      "description": "A CLI tool for making authenticated requests to the X (Twitter) API. Use this skill when you need to post tweets, reply, quote, search, read posts, manage followers, send DMs, upload media, or interact with any X API v2 endpoint.",
+      "version": "1.0.0",
+      "url": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/xurl-v1.0.0/xurl-1.0.0.tgz",
+      "provenanceUrl": "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/xurl-v1.0.0/xurl-1.0.0.sigstore.json",
+      "sha256": "9b59327e0a8706e7bb2008281696f764decd16c72255240ac8aa705beb5c251a"
+    }
+  ]
 }

@@ -1,0 +1,144 @@
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Core verifies every skill tarball against a Sigstore bundle signed by this workflow on main
+# (src/agents/skills/catalog-install.ts SKILL_CATALOG_SIGNER): do not rename this file, and
+# keep the repository public (private repos sign with GitHub's private Sigstore, which core
+# does not trust).
+#
+# A skill is released when versions.json names a version that has no `<id>-v<version>` release
+# yet. Bump the version in versions.json to publish a change.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: node scripts/catalog.mjs check
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' > tags.txt
+          echo "matrix=$(node scripts/catalog.mjs pending tags.txt)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SKILL_ID: ${{ matrix.id }}
+      SKILL_VERSION: ${{ matrix.version }}
+      TAG: ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - id: pack
+        run: |
+          out="$(node scripts/catalog.mjs pack "$SKILL_ID" dist)"
+          echo "file=$(echo "$out" | jq -r .file)" >> "$GITHUB_OUTPUT"
+      - id: attest
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.pack.outputs.file }}
+      - name: Verify the attestation core will check
+        env:
+          FILE: ${{ steps.pack.outputs.file }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          node scripts/write-bundle.mjs "$BUNDLE" "dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json"
+          gh attestation verify "$FILE" \
+            --bundle "dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref refs/heads/main \
+            --predicate-type https://slsa.dev/provenance/v1
+      - name: Create the release
+        env:
+          FILE: ${{ steps.pack.outputs.file }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$TAG already released; skipping (re-run)"
+            exit 0
+          fi
+          gh release create "$TAG" "$FILE" "dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "${SKILL_ID} ${SKILL_VERSION}" \
+            --notes "Install with \`wednesdayai skills install ${SKILL_ID}\`."
+
+  catalog:
+    needs: [plan, publish]
+    # Write back every release that exists, even when another matrix leg failed.
+    if: ${{ !cancelled() && needs.plan.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MATRIX: ${{ needs.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: Pin released tarballs in catalog.json
+        run: |
+          summary=""
+          while read -r id version tag; do
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "::warning::${tag} was not released; leaving its catalog entry unchanged"
+              continue
+            fi
+            rm -rf dl && mkdir dl
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "${id}-${version}.tgz" --dir dl
+            sha="$(sha256sum "dl/${id}-${version}.tgz" | cut -d' ' -f1)"
+            line="$(node scripts/catalog.mjs entry "$id" "$sha")"
+            summary="${summary:+$summary, }${line}"
+          done < <(echo "$MATRIX" | jq -r '.[] | "\(.id) \(.version) \(.tag)"')
+          node scripts/catalog.mjs check
+          if git diff --quiet -- catalog.json; then
+            echo "catalog.json unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          git commit -m "chore(catalog): ${summary}"
+          # GITHUB_TOKEN pushes do not retrigger workflows, so write-backs converge.
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main

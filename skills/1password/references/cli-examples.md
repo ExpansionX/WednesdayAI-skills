@@ -15,7 +15,7 @@
 ## Run
 
 - `export DB_PASSWORD="op://app-prod/db/password"`
-- `op run --no-masking -- printenv DB_PASSWORD`
+- `op run -- printenv DB_PASSWORD` (output stays masked; never pass `--no-masking` where output is captured)
 - `op run --env-file="./.env" -- printenv DB_PASSWORD`
 
 ## Inject

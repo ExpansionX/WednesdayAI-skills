@@ -21,7 +21,8 @@ Use the Notion API to create/read/update pages, data sources (databases), and bl
 
 ```bash
 mkdir -p ~/.config/notion
-echo "ntn_your_key_here" > ~/.config/notion/api_key
+(umask 077 && echo "ntn_your_key_here" > ~/.config/notion/api_key)
+chmod 600 ~/.config/notion/api_key
 ```
 
 4. Share target pages/databases with your integration (click "..." → "Connect to" → your integration name)

@@ -87,9 +87,11 @@ Recommended defaults:
 - Browser supports GPT + Gemini only; use `--engine api` for Claude/Grok/Codex or multi-model runs.
 - Browser attachments:
   - `--browser-attachments auto|never|always` (auto pastes inline up to ~60k chars then uploads).
-- Remote browser host:
-  - Host: `oracle serve --host 0.0.0.0 --port 9473 --token <secret>`
-  - Client: `oracle --engine browser --remote-host <host:port> --remote-token <secret> -p "<task>" --file "src/**"`
+- Remote browser host (plain HTTP: the token, prompt and files travel unencrypted, so only use it
+  over an SSH tunnel or a VPN such as Tailscale, never across an untrusted network):
+  - Host: `oracle serve --host 127.0.0.1 --port 9473 --token <secret>`
+  - Tunnel from the client: `ssh -N -L 9473:127.0.0.1:9473 <host>`
+  - Client: `oracle --engine browser --remote-host 127.0.0.1:9473 --remote-token <secret> -p "<task>" --file "src/**"`
 
 ## Sessions + slugs
 

@@ -95,12 +95,12 @@ jobs:
           bundle="dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json"
           draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo missing)"
           if [ "$draft" = "false" ]; then
-            assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
-            if grep -qx "$(basename "$FILE")" <<<"$assets" && grep -qx "$(basename "$bundle")" <<<"$assets"; then
-              echo "$TAG already published with both assets; skipping"
+            # Check the pair users will download, not the fresh local one.
+            if scripts/verify-release.sh "$SKILL_ID" "$SKILL_VERSION" "$TAG" published >/dev/null; then
+              echo "$TAG already published and its assets verify; skipping"
               exit 0
             fi
-            echo "::error::$TAG is published but missing assets; delete the release and re-run"
+            echo "::error::$TAG is published but its assets are missing or do not verify; delete the release and re-run"
             exit 1
           fi
           if [ "$draft" = "missing" ]; then
@@ -134,33 +134,45 @@ jobs:
         run: |
           summary=""
           while read -r id version tag; do
+            # The saved matrix may be stale (a re-run of an old run): pin only what the tree we
+            # push still asks for, so a retry never downgrades a newer pin or revives a removed skill.
+            wanted="$(jq -r --arg id "$id" '.[$id] // empty' versions.json)"
+            if [ "$wanted" != "$version" ]; then
+              echo "::warning::${tag}: versions.json on main now says '${wanted:-removed}'; not pinning"
+              continue
+            fi
             published="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft | not' 2>/dev/null </dev/null || echo false)"
             if [ "$published" != "true" ]; then
               echo "::warning::${tag} is not published; leaving its catalog entry unchanged"
               continue
             fi
-            rm -rf dl && mkdir dl
-            if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "${id}-${version}.tgz" --dir dl </dev/null; then
-              echo "::warning::${tag}: could not download ${id}-${version}.tgz; leaving its catalog entry unchanged"
+            # One bad release must not block the others: every failure below skips this skill only.
+            if ! sha="$(scripts/verify-release.sh "$id" "$version" "$tag" "dl/$id" </dev/null)"; then
+              echo "::warning::${tag}: published assets missing or not verifiable; not pinning"
               continue
             fi
-            sha="$(sha256sum "dl/${id}-${version}.tgz" | cut -d' ' -f1)"
-            # Pin what was released: version and description come from the tarball itself.
-            tar -xzf "dl/${id}-${version}.tgz" -C dl "${id}/SKILL.md"
-            line="$(node scripts/catalog.mjs entry "$id" "$version" "$sha" "dl/${id}/SKILL.md" </dev/null)"
+            # Pin what was released: the description comes from the tarball itself.
+            if ! tar -xzf "dl/${id}/${id}-${version}.tgz" -C "dl/$id" "${id}/SKILL.md" </dev/null ||
+              ! line="$(node scripts/catalog.mjs entry "$id" "$version" "$sha" "dl/${id}/${id}/SKILL.md" </dev/null)"; then
+              echo "::warning::${tag}: could not build a catalog entry from the released tarball; not pinning"
+              git checkout -- catalog.json
+              continue
+            fi
+            git add catalog.json
             summary="${summary:+$summary, }${line}"
           done < <(echo "$MATRIX" | jq -r '.[] | "\(.id) \(.version) \(.tag)"')
           node scripts/catalog.mjs check
-          if git diff --quiet -- catalog.json; then
+          if git diff --cached --quiet -- catalog.json; then
             echo "catalog.json unchanged"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add catalog.json
           git commit -m "chore(catalog): ${summary}"
           # GITHUB_TOKEN pushes do not retrigger workflows, so write-backs converge. Branch
           # protection on main must let github-actions push (see AGENTS.md).
           git fetch origin main
           git rebase origin/main
+          # Re-check against the tree actually pushed: main may have dropped a skill meanwhile.
+          node scripts/catalog.mjs check
           git push origin HEAD:main

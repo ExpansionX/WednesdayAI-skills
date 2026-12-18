@@ -9,8 +9,10 @@ on:
 # keep the repository public (private repos sign with GitHub's private Sigstore, which core
 # does not trust).
 #
-# A skill is released when versions.json names a version that has no `<id>-v<version>` release
-# yet. Bump the version in versions.json to publish a change.
+# A skill is published when versions.json names a version that has no published
+# `<id>-v<version>` release or is not yet pinned in catalog.json. Bump the version in
+# versions.json to publish a change. Every step is idempotent, so a new run finishes what a
+# failed one left.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -35,7 +37,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' > tags.txt
+          # Drafts are unfinished releases: leave them pending so the publish leg completes them.
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isDraft \
+            --jq '.[] | select(.isDraft | not) | .tagName' > tags.txt
           echo "matrix=$(node scripts/catalog.mjs pending tags.txt)" >> "$GITHUB_OUTPUT"
 
   publish:
@@ -83,24 +87,35 @@ jobs:
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
             --source-ref refs/heads/main \
             --predicate-type https://slsa.dev/provenance/v1
-      - name: Create the release
+      # Draft first, upload, then publish: a release never goes public with a missing asset.
+      - name: Create or complete the release
         env:
           FILE: ${{ steps.pack.outputs.file }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$TAG already released; skipping (re-run)"
-            exit 0
+          bundle="dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json"
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo missing)"
+          if [ "$draft" = "false" ]; then
+            assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+            if grep -qx "$(basename "$FILE")" <<<"$assets" && grep -qx "$(basename "$bundle")" <<<"$assets"; then
+              echo "$TAG already published with both assets; skipping"
+              exit 0
+            fi
+            echo "::error::$TAG is published but missing assets; delete the release and re-run"
+            exit 1
           fi
-          gh release create "$TAG" "$FILE" "dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "${SKILL_ID} ${SKILL_VERSION}" \
-            --notes "Install with \`wednesdayai skills install ${SKILL_ID}\`."
+          if [ "$draft" = "missing" ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --target "$GITHUB_SHA" \
+              --title "${SKILL_ID} ${SKILL_VERSION}" \
+              --notes "Install with \`wednesdayai skills install ${SKILL_ID}\`."
+          fi
+          gh release upload "$TAG" "$FILE" "$bundle" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
 
   catalog:
     needs: [plan, publish]
     # Write back every release that exists, even when another matrix leg failed.
-    if: ${{ !cancelled() && needs.plan.outputs.matrix != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.matrix != '[]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -119,14 +134,20 @@ jobs:
         run: |
           summary=""
           while read -r id version tag; do
-            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "::warning::${tag} was not released; leaving its catalog entry unchanged"
+            published="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft | not' 2>/dev/null </dev/null || echo false)"
+            if [ "$published" != "true" ]; then
+              echo "::warning::${tag} is not published; leaving its catalog entry unchanged"
               continue
             fi
             rm -rf dl && mkdir dl
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "${id}-${version}.tgz" --dir dl
+            if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "${id}-${version}.tgz" --dir dl </dev/null; then
+              echo "::warning::${tag}: could not download ${id}-${version}.tgz; leaving its catalog entry unchanged"
+              continue
+            fi
             sha="$(sha256sum "dl/${id}-${version}.tgz" | cut -d' ' -f1)"
-            line="$(node scripts/catalog.mjs entry "$id" "$sha")"
+            # Pin what was released: version and description come from the tarball itself.
+            tar -xzf "dl/${id}-${version}.tgz" -C dl "${id}/SKILL.md"
+            line="$(node scripts/catalog.mjs entry "$id" "$version" "$sha" "dl/${id}/SKILL.md" </dev/null)"
             summary="${summary:+$summary, }${line}"
           done < <(echo "$MATRIX" | jq -r '.[] | "\(.id) \(.version) \(.tag)"')
           node scripts/catalog.mjs check
@@ -138,7 +159,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add catalog.json
           git commit -m "chore(catalog): ${summary}"
-          # GITHUB_TOKEN pushes do not retrigger workflows, so write-backs converge.
+          # GITHUB_TOKEN pushes do not retrigger workflows, so write-backs converge. Branch
+          # protection on main must let github-actions push (see AGENTS.md).
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main

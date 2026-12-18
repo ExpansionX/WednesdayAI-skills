@@ -22,15 +22,18 @@ WednesdayAI itself (`wednesdayai`, `wednesdayai-<feature>`) ship bundled with co
 
 - install: `npm ci` (Node 26)
 - check: `npm run check` · tests: `npm test`
-- pack one skill locally: `node scripts/catalog.mjs pack <id> dist`
+- pack one skill locally: `node scripts/catalog.mjs pack <id> dist` (GNU tar; on macOS
+  `brew install gnu-tar` and put its `gnubin` first on `PATH`)
 
 ## Releasing
 
 Merge to `main` with a bumped version in `versions.json`. The `release` workflow packs a
 byte-identical tarball rooted at `<id>/`, attests it, verifies the attestation, creates the
 release `<id>-v<version>` with `<id>-<version>.tgz` and `<id>-<version>.sigstore.json`, and
-commits the pinned entry to `catalog.json`. A failed leg leaves that skill uncatalogued and
-the others published; re-run the workflow to retry.
+commits the pinned entry to `catalog.json`. A skill stays pending until it is both released and
+pinned, so a failed leg leaves that skill uncatalogued and the next run (any push to `main`, or
+"Run workflow") finishes it. The catalog job pushes to `main` with `GITHUB_TOKEN`: if `main` is
+ever protected, allow `github-actions[bot]` to bypass the rule.
 
 ## Never
 

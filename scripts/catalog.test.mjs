@@ -73,17 +73,39 @@ test("catalog entries follow core's rules", () => {
   assert.match(checkCatalogEntry({ ...good, minWednesdayVersion: "~1.0.0" }).join(), /minWednesday/);
 });
 
-test("pending lists versions with no release tag", () => {
+test("pending lists versions not yet released or not yet pinned", () => {
+  const pinned = (id, version) => ({
+    id,
+    name: id,
+    description: "d",
+    version,
+    ...releaseUrls(id, version),
+    sha256: "a".repeat(64),
+  });
   const root = fixture(
-    { alpha: { "SKILL.md": skillMd("alpha") }, beta: { "SKILL.md": skillMd("beta") } },
-    { alpha: "1.0.0", beta: "1.1.0" },
+    {
+      alpha: { "SKILL.md": skillMd("alpha") },
+      beta: { "SKILL.md": skillMd("beta") },
+      gamma: { "SKILL.md": skillMd("gamma") },
+    },
+    { alpha: "1.0.0", beta: "1.1.0", gamma: "1.0.0" },
+    { version: 1, skills: [pinned("alpha", "1.0.0"), pinned("beta", "1.0.0")] },
   );
-  assert.deepEqual(pending(loadRepo(root), ["alpha-v1.0.0", "beta-v1.0.0"]), [
+  assert.deepEqual(pending(loadRepo(root), ["alpha-v1.0.0", "beta-v1.0.0", "gamma-v1.0.0"]), [
     { id: "beta", version: "1.1.0", tag: "beta-v1.1.0" },
+    { id: "gamma", version: "1.0.0", tag: "gamma-v1.0.0" },
   ]);
 });
 
-test("pack is byte-identical across runs and roots the tarball at <id>/", () => {
+const gnuTar = (() => {
+  try {
+    return execFileSync("tar", ["--version"], { encoding: "utf8" }).includes("GNU tar");
+  } catch {
+    return false;
+  }
+})();
+
+test("pack is byte-identical across runs and roots the tarball at <id>/", { skip: !gnuTar && "needs GNU tar" }, () => {
   const root = fixture(
     { alpha: { "SKILL.md": skillMd("alpha"), "references/a.md": "ref" } },
     { alpha: "2.0.0" },
@@ -98,15 +120,17 @@ test("pack is byte-identical across runs and roots the tarball at <id>/", () => 
   assert.deepEqual(listing, ["alpha/", "alpha/SKILL.md", "alpha/references/", "alpha/references/a.md"]);
 });
 
-test("upsertEntry writes a sorted, valid catalog entry", () => {
+test("upsertEntry pins the released artifact, not the checkout", () => {
+  // The checkout has moved on to beta 1.3.0; the release being pinned is 1.2.0.
   const root = fixture(
-    { alpha: { "SKILL.md": skillMd("alpha") }, beta: { "SKILL.md": skillMd("beta", "Beta skill.") } },
-    { alpha: "1.0.0", beta: "1.2.0" },
+    { alpha: { "SKILL.md": skillMd("alpha") }, beta: { "SKILL.md": skillMd("beta", "Newer.") } },
+    { alpha: "1.0.0", beta: "1.3.0" },
   );
   const repo = loadRepo(root);
-  upsertEntry(repo, "beta", "b".repeat(64));
-  upsertEntry(repo, "alpha", "a".repeat(64));
-  upsertEntry(repo, "beta", "c".repeat(64));
+  const released = skillMd("beta", "Beta skill.");
+  upsertEntry(repo, { id: "beta", version: "1.2.0", sha256: "b".repeat(64), skillMd: released });
+  upsertEntry(repo, { id: "alpha", version: "1.0.0", sha256: "a".repeat(64), skillMd: skillMd("alpha") });
+  upsertEntry(repo, { id: "beta", version: "1.2.0", sha256: "c".repeat(64), skillMd: released });
   assert.deepEqual(
     repo.catalog.skills.map((e) => [e.id, e.sha256[0]]),
     [
@@ -124,7 +148,14 @@ test("upsertEntry writes a sorted, valid catalog entry", () => {
     beta.provenanceUrl,
     "https://github.com/ExpansionX/WednesdayAI-skills/releases/download/beta-v1.2.0/beta-1.2.0.sigstore.json",
   );
-  assert.throws(() => upsertEntry(repo, "alpha", "short"), /sha256/);
+  assert.throws(
+    () => upsertEntry(repo, { id: "alpha", version: "1.0.0", sha256: "short", skillMd: skillMd("alpha") }),
+    /sha256/,
+  );
+  assert.throws(
+    () => upsertEntry(repo, { id: "alpha", version: "1.0.0", sha256: "a".repeat(64), skillMd: released }),
+    /named "beta"/,
+  );
 });
 
 test("the CLI check passes on this repo tree", () => {

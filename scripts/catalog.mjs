@@ -5,8 +5,12 @@
 //
 //   node scripts/catalog.mjs check                 validate skills/, versions.json, catalog.json
 //   node scripts/catalog.mjs pending <tags-file>   JSON list of {id, version, tag} not yet released
+//                                                  or not yet pinned in catalog.json
 //   node scripts/catalog.mjs pack <id> <out-dir>   deterministic <id>-<version>.tgz; prints JSON
-//   node scripts/catalog.mjs entry <id> <sha256>   upsert the catalog.json entry for <id>
+//   node scripts/catalog.mjs entry <id> <version> <sha256> <SKILL.md>
+//                                                  upsert the catalog.json entry for <id> from
+//                                                  the released tarball's own SKILL.md
+// pack needs GNU tar (macOS: brew install gnu-tar, then put gtar first on PATH as tar).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -187,11 +191,14 @@ export function check(repo) {
   return errors;
 }
 
+// A version is pending until it is both released and pinned: a run that released a skill but
+// failed before the catalog write-back is picked up again by the next run.
 export function pending(repo, existingTags) {
   const tags = new Set(existingTags);
+  const pinned = new Map(repo.catalog.skills.map((e) => [e.id, e.version]));
   return repo.ids
     .map((id) => ({ id, version: repo.versions[id], tag: tagFor(id, repo.versions[id]) }))
-    .filter((row) => !tags.has(row.tag));
+    .filter((row) => !tags.has(row.tag) || pinned.get(row.id) !== row.version);
 }
 
 // Byte-identical output for the same tree: sorted entries, fixed mtime and owner, no gzip
@@ -227,9 +234,13 @@ export function pack(repo, id, outDir) {
   return { id, version, file, sha256, bytes: gz.length };
 }
 
-export function upsertEntry(repo, id, sha256) {
-  const version = repo.versions[id];
-  const fm = readFrontmatter(fs.readFileSync(path.join(repo.skillsDir, id, "SKILL.md"), "utf8"));
+// version and skillMd come from the released artifact, never from the checkout: main may have
+// moved on (or dropped the skill) since the release was built.
+export function upsertEntry(repo, { id, version, sha256, skillMd }) {
+  const fm = readFrontmatter(skillMd);
+  if (fm?.name !== id) {
+    throw new Error(`${id}: released SKILL.md is named "${fm?.name}"`);
+  }
   const entry = {
     id,
     name: id,
@@ -275,14 +286,15 @@ function main(argv) {
       return;
     }
     case "entry": {
-      const [id, sha256] = args;
-      const entry = upsertEntry(repo, id, sha256);
+      const [id, version, sha256, skillMdPath] = args;
+      const skillMd = fs.readFileSync(skillMdPath, "utf8");
+      const entry = upsertEntry(repo, { id, version, sha256, skillMd });
       writeJson(path.join(repo.root, "catalog.json"), repo.catalog);
       console.log(`${entry.id}@${entry.version}`);
       return;
     }
     default:
-      console.error("usage: catalog.mjs check | pending <tags-file> | pack <id> <out-dir> | entry <id> <sha256>");
+      console.error("usage: catalog.mjs check | pending <tags-file> | pack <id> <out-dir> | entry <id> <version> <sha256> <SKILL.md>");
       process.exit(2);
   }
 }

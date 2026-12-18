@@ -1,0 +1,178 @@
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Core verifies every skill tarball against a Sigstore bundle signed by this workflow on main
+# (src/agents/skills/catalog-install.ts SKILL_CATALOG_SIGNER): do not rename this file, and
+# keep the repository public (private repos sign with GitHub's private Sigstore, which core
+# does not trust).
+#
+# A skill is published when versions.json names a version that has no published
+# `<id>-v<version>` release or is not yet pinned in catalog.json. Bump the version in
+# versions.json to publish a change. Every step is idempotent, so a new run finishes what a
+# failed one left.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: node scripts/catalog.mjs check
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Drafts are unfinished releases: leave them pending so the publish leg completes them.
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,isDraft \
+            --jq '.[] | select(.isDraft | not) | .tagName' > tags.txt
+          echo "matrix=$(node scripts/catalog.mjs pending tags.txt)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SKILL_ID: ${{ matrix.id }}
+      SKILL_VERSION: ${{ matrix.version }}
+      TAG: ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - id: pack
+        run: |
+          out="$(node scripts/catalog.mjs pack "$SKILL_ID" dist)"
+          echo "file=$(echo "$out" | jq -r .file)" >> "$GITHUB_OUTPUT"
+      - id: attest
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.pack.outputs.file }}
+      - name: Verify the attestation core will check
+        env:
+          FILE: ${{ steps.pack.outputs.file }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          node scripts/write-bundle.mjs "$BUNDLE" "dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json"
+          gh attestation verify "$FILE" \
+            --bundle "dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json" \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref refs/heads/main \
+            --predicate-type https://slsa.dev/provenance/v1
+      # Draft first, upload, then publish: a release never goes public with a missing asset.
+      - name: Create or complete the release
+        env:
+          FILE: ${{ steps.pack.outputs.file }}
+        run: |
+          bundle="dist/${SKILL_ID}-${SKILL_VERSION}.sigstore.json"
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo missing)"
+          if [ "$draft" = "false" ]; then
+            # Check the pair users will download, not the fresh local one.
+            if scripts/verify-release.sh "$SKILL_ID" "$SKILL_VERSION" "$TAG" published >/dev/null; then
+              echo "$TAG already published and its assets verify; skipping"
+              exit 0
+            fi
+            echo "::error::$TAG is published but its assets are missing or do not verify; delete the release and re-run"
+            exit 1
+          fi
+          if [ "$draft" = "missing" ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --target "$GITHUB_SHA" \
+              --title "${SKILL_ID} ${SKILL_VERSION}" \
+              --notes "Install with \`wednesdayai skills install ${SKILL_ID}\`."
+          fi
+          gh release upload "$TAG" "$FILE" "$bundle" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+
+  catalog:
+    needs: [plan, publish]
+    # Write back every release that exists, even when another matrix leg failed.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.matrix != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MATRIX: ${{ needs.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: Pin released tarballs in catalog.json
+        run: |
+          summary=""
+          while read -r id version tag; do
+            # The saved matrix may be stale (a re-run of an old run): pin only what the tree we
+            # push still asks for, so a retry never downgrades a newer pin or revives a removed skill.
+            wanted="$(jq -r --arg id "$id" '.[$id] // empty' versions.json)"
+            if [ "$wanted" != "$version" ]; then
+              echo "::warning::${tag}: versions.json on main now says '${wanted:-removed}'; not pinning"
+              continue
+            fi
+            published="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft | not' 2>/dev/null </dev/null || echo false)"
+            if [ "$published" != "true" ]; then
+              echo "::warning::${tag} is not published; leaving its catalog entry unchanged"
+              continue
+            fi
+            # One bad release must not block the others: every failure below skips this skill only.
+            if ! sha="$(scripts/verify-release.sh "$id" "$version" "$tag" "dl/$id" </dev/null)"; then
+              echo "::warning::${tag}: published assets missing or not verifiable; not pinning"
+              continue
+            fi
+            # Pin what was released: the description comes from the tarball itself.
+            if ! tar -xzf "dl/${id}/${id}-${version}.tgz" -C "dl/$id" "${id}/SKILL.md" </dev/null ||
+              ! line="$(node scripts/catalog.mjs entry "$id" "$version" "$sha" "dl/${id}/${id}/SKILL.md" </dev/null)"; then
+              echo "::warning::${tag}: could not build a catalog entry from the released tarball; not pinning"
+              git checkout -- catalog.json
+              continue
+            fi
+            git add catalog.json
+            summary="${summary:+$summary, }${line}"
+          done < <(echo "$MATRIX" | jq -r '.[] | "\(.id) \(.version) \(.tag)"')
+          node scripts/catalog.mjs check
+          if git diff --cached --quiet -- catalog.json; then
+            echo "catalog.json unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(catalog): ${summary}"
+          # GITHUB_TOKEN pushes do not retrigger workflows, so write-backs converge. Branch
+          # protection on main must let github-actions push (see AGENTS.md).
+          git fetch origin main
+          git rebase origin/main
+          # Re-check against the tree actually pushed: main may have dropped a skill meanwhile.
+          node scripts/catalog.mjs check
+          git push origin HEAD:main

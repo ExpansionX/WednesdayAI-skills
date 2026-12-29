@@ -9,6 +9,13 @@ sha256 and a Sigstore provenance bundle signed by `.github/workflows/release.yml
 Skills that belong to a plugin ship inside that plugin's package, not here. Skills about running
 WednesdayAI itself (`wednesdayai`, `wednesdayai-<feature>`) ship bundled with core.
 
+## How we build
+
+Build the smallest version that works, ship it, then improve it from real use. Don't add limits,
+locks, warnings or approval steps David didn't ask for. Only something David asked for that
+doesn't work, or a likely data loss, leak or injury, holds up a release. Every other concern is
+one line in the Shohin backlog. Children's safety in Pebble and Pip stays as David set it.
+
 ## Layout
 
 - `skills/<id>/SKILL.md` plus optional `references/`, `scripts/`, `bin/`. `name:` in the
